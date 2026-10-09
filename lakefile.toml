@@ -1,0 +1,10 @@
+name = "Lean-Tutorial"
+version = "0.1.0"
+defaultTargets = ["lean-tutorial"]
+
+[[lean_lib]]
+name = "LeanTutorial"
+
+[[lean_exe]]
+name = "lean-tutorial"
+root = "Main"
