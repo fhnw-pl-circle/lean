@@ -11,13 +11,7 @@
 				"leanprover.lean4"
 			]
 		}
-	},
-
-	"postCreateCommand": "bash -c 'if [ -f lean-toolchain ]; then elan toolchain install \"$(tr -d \"[:space:]\" < lean-toolchain)\"; else elan default stable; fi; if grep -qi mathlib lakefile.* lake-manifest.json 2>/dev/null; then lake exe cache get; fi'",
-	"waitFor": "postCreateCommand",
-	"mounts": [
-		"source=lean-elan-cache,target=/home/vscode/.elan/toolchains,type=volume"
-	]
+	}
 
 	// Features to add to the dev container. More info: https://containers.dev/features.
 	// "features": {},
