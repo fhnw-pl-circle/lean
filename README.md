@@ -42,3 +42,9 @@ In einem `by` Block wird jeweils das aktuelle Goal und the Hypothesen angezeigt.
 | Induction | `induction n with \| zero => ... \| succ n ih => ...` |
 | Termination | `termination_by ...`, `decreasing_by`, `partial def` |
 | Mathlib automation | `ring`, `linarith`, `norm_num`, `positivity` |
+
+## Resources
+
+- [lean-lang.org](https://lean-lang.org/learn/)
+- [Natural Number Game](https://adam.math.hhu.de/g/leanprover-community/nng4)
+    - Gamified Beweisen auf den natürlichen Zahlen
