@@ -1,15 +1,13 @@
 /-
 ================================================================================
-Chapter 5 — A look at the mathematics                            (⏱ ~12 min)
+Chapter 5 — A look at the mathematics
 ================================================================================
 
-Everything so far used only Lean's core.  Its ecosystem, however, is centred on
-**Mathlib**: a vast, machine-checked library of mathematics together with very
-strong automation.  This chapter is a small taste — enough to see why "Lean as
-a proof assistant for real mathematics" is such a hot topic.
+Everything so far used only Lean's core.
+But Lean is also used by mathematicians as a proof assistant with **Mathlib**.
+This chapter is a small taste of it and shows how short simple proofs get.
 
-Mathlib is a dependency, so this file starts with `import Mathlib`.  (The other
-chapters deliberately do not, to keep the tour fast to build.)
+Mathlib is a dependency, so this file starts with `import Mathlib`.
 -/
 
 import Mathlib
@@ -46,10 +44,11 @@ example (a b : ℝ) (h : a ≤ b) : a ≤ (a + b) / 2 := by linarith
   A real theorem, by induction
 --------------------------------------------------------------------------- -/
 
--- The sum of the first `n` odd numbers is `n²`.  `∑ i in range n, ...` is
--- Mathlib's big-operator notation, and `sum_range_succ` describes how a sum
--- over `range (n + 1)` relates to one over `range n`.  The induction is the
--- same `induction ... with` you met in Chapter 3 — only the automation changed.
+-- The sum of the first `n` odd numbers is `n²`.
+-- `∑ i in range n, ...` is Mathlib's big-operator notation, and
+-- `sum_range_succ` describes how a sum over `range (n + 1)` relates to one
+-- over `range n`.
+-- The induction is the same `induction ... with` from chapter 3.
 theorem sum_odds (n : Nat) : ∑ i ∈ range n, (2 * i + 1) = n ^ 2 := by
   induction n with
   | zero => simp
@@ -69,18 +68,7 @@ set_option warn.sorry false
 --      Induct on `n`, `rw [sum_range_succ, ih]`, then `ring`.
 theorem sum_evens (n : Nat) : ∑ i ∈ range (n + 1), (2 * i) = n * (n + 1) := sorry
 
--- Solution:
--- theorem sum_evens (n : Nat) : ∑ i ∈ range (n + 1), (2 * i) = n * (n + 1) := by
---   induction n with
---   | zero => simp
---   | succ n ih =>
---     rw [sum_range_succ, ih]
---     ring
-
 -- 5.2  A polynomial identity over the reals, by `ring`.
 example (x y : ℝ) : (x + y) ^ 2 - (x - y) ^ 2 = 4 * x * y := sorry
-
--- Solution:
--- example (x y : ℝ) : (x + y) ^ 2 - (x - y) ^ 2 = 4 * x * y := by ring
 
 end Chapter05

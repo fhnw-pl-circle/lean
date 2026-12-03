@@ -1,26 +1,26 @@
 /-
 ================================================================================
-Chapter 1 — Data and totality                                    (⏱ ~10 min)
+Chapter 1 — Data and totality
 ================================================================================
 
 Lean is a purely functional language, so we start where any functional
 programmer starts: defining data and functions over it.  Two things here are
 Lean-specific and worth watching carefully.
 
-* `inductive` is the *only* way to introduce a new kind of data.  From your
-  constructors, Lean derives a **recursion/induction principle** — the very same
+* `inductive` are sum types.  From your constructors, Lean derives
+  a **recursion/induction principle** — the very same
   object you will use to *prove* things about the data in Chapter 3.  Data and
   proofs are not separate features.
 
-* Lean is **total by default**: every function must be shown to terminate.  This
-  is the biggest everyday difference from Haskell.  Some functions are accepted
-  automatically (structural recursion); the rest need a termination measure.
+* Lean is **total by default**: every function must be shown to terminate.
+  Some functions are accepted automatically (structural recursion); the rest need a termination measure.
 
 The running example for the whole tutorial is a binary search tree.
 -/
 
 -- `#eval e` evaluates `e` and prints the result; `#check e` prints `e`'s type.
 -- These are *commands* provided by Lean's metaprogramming layer.
+-- If you have not already, open the **Lean InfoView** (`ctrl + shift + p` -> Lean 4: InfoView: Toggle InfoView)
 #eval 6 * 7
 #check Nat
 #check Nat.add
@@ -32,7 +32,7 @@ The running example for the whole tutorial is a binary search tree.
 -- An `inductive` type is given by a list of *constructors* after `where`.
 -- `BST` is polymorphic: `BST α` is a tree whose elements have type `α`.
 -- A value is either `leaf`, or a `node` with a left subtree, an element, and a
--- right subtree.  Those are the *only* ways to build a `BST`.
+-- right subtree.
 inductive BST (α : Type) where
   | leaf : BST α
   | node : BST α → α → BST α → BST α
@@ -44,13 +44,8 @@ deriving Repr
 #check BST.leaf       -- {α : Type} → BST α
 #check BST.node       -- {α : Type} → BST α → α → BST α → BST α
 
--- `#print` shows everything Lean generated, including the *recursor*
--- `BST.rec`.  We will meet it again when we prove theorems by induction.
+-- `#print` shows a type and its constructors.
 #print BST
-
--- `deriving Repr` asked Lean to *generate* a `Repr` instance so `#eval` can
--- display trees.  `deriving` is code generation: `BEq`, `Hashable`,
--- `Inhabited`, `DecidableEq`, ... can all be derived the same way.
 
 /- ---------------------------------------------------------------------------
   Functions by (structural) recursion
@@ -61,20 +56,22 @@ deriving Repr
 -- for `t : BST α`, the expression `t.size` means `BST.size t`.
 namespace BST
 
--- Pattern matching is written with `|`.  `.leaf` and `.node` are the
--- constructors; the leading dot lets Lean infer which type they belong to.
--- This definition is accepted because every recursive call is on an immediate
--- *subterm* of the input — *structural recursion*.
+-- Function parameters can be named or not depending if they are before or after the colon `:`.
+-- Matching is done on the latter.
+
+def foo (a : Nat) : Nat -> Nat
+  | 0 => a
+  | n => a + n
+
+-- Pattern matching is written with `|`.  `.leaf` and `.node` are the constructors.
 def size : BST α → Nat
   | .leaf       => 0
   | .node l _ r => l.size + r.size + 1
 
--- The inorder traversal, as a list.  `++` is list append; `[x]` is a singleton.
 def toList : BST α → List α
   | .leaf       => []
   | .node l x r => toList l ++ [x] ++ toList r
 
--- `map` changes the element type `α` to `β`; note the type `BST α → BST β`.
 def map (f : α → β) : BST α → BST β
   | .leaf       => .leaf
   | .node l x r => .node (map f l) (f x) (map f r)
@@ -94,48 +91,35 @@ def sample : BST Nat :=
   Totality: when structural recursion is not enough
 --------------------------------------------------------------------------- -/
 
--- `size`, `toList` and `map` were accepted for free.  Not every sensible
--- function is structural.  Merging two *ordered* trees recurses into `r1` and,
--- separately, into `l2` — neither is a subterm of a single argument — so Lean
--- cannot check it structurally.  We supply a *measure* instead: the sum of the
--- two sizes strictly decreases on every recursive call.
+-- But Lean's checker is not omniscient.  The Euclidean algorithm recurses on the
+-- *computed* value `a % (b + 1)`, which is not a subterm of anything, so the
+-- automatic check fails and we must state a measure ourselves.  `termination_by b`
+-- says "the second argument decreases"; `decreasing_by` then proves
+-- the goal `a % b < b` when `b ≠ 0`. `Nat.mod_lt` proves it for `0 < b`,
+-- `Nat.pos_of_ne_zero` proves `b ≠ 0 → 0 < b`.
 
-namespace BST
+def gcd (a : Nat) (b : Nat) : Nat :=
+  if _h : b = 0 then a else gcd b (a % b)
+  termination_by b
+  decreasing_by
+    -- One obligation per recursive call: show the measure decreased.
+    exact Nat.mod_lt _ (Nat.pos_of_ne_zero _h)
 
-def merge : BST Nat → BST Nat → BST Nat
-  | t, .leaf => t
-  | .leaf, t => t
-  | .node l1 x1 r1, .node l2 x2 r2 =>
-    if x1 < x2 then .node l1 x1 (merge r1 (.node l2 x2 r2))
-    else .node (merge (.node l1 x1 r1) l2) x2 r2
-termination_by t1 t2 => size t1 + size t2
-decreasing_by
-  -- One obligation per recursive call: the measure must have decreased.
-  all_goals simp <;> simp only [size] <;> omega
+#eval gcd 12 18      -- 6
+#eval gcd 1071 462   -- 21
 
-end BST
-
-#eval (BST.merge (BST.node .leaf 1 (.node .leaf 3 .leaf))
-                  (BST.node .leaf 2 .leaf)).toList   -- [1, 2, 3]
-
--- If you cannot justify termination — or simply do not care — `partial` opts
--- out.  The cost is real: a `partial` function has no usable equations, so you
--- can never prove anything about it.  `%`, `≤`, `/` are the usual operators.
-partial def collatz (n : Nat) : Nat :=
-  if n ≤ 1 then 0
-  else if n % 2 = 0 then collatz (n / 2) + 1
-  else collatz (3 * n + 1) + 1
-
-#eval collatz 27
+-- If you cannot justify termination or want an infinite loop `partial` opts out.
+-- The cost is real: a `partial` function has no usable equations, so you
+-- can never prove anything about it.
+partial def inf (n : Nat) : Nat :=
+  inf n+1
 
 /- ---------------------------------------------------------------------------
   Your turn
 --------------------------------------------------------------------------- -/
 
--- The holes below use `sorry`, Lean's "admit": the file still type-checks, but
--- the definition is not really there.  Fill them in, then check your work
--- against `Solutions.lean`.  (We silence the "uses sorry" warning for the
--- exercise holes so the file stays quiet.)
+-- Replace the `sorry`s with implementations.
+-- Solutions are in `Solutions.lean`.
 set_option warn.sorry false
 
 namespace BST
@@ -143,25 +127,10 @@ namespace BST
 /-- 1.1  The *height* of a tree: the number of levels, with `leaf` of height 0. -/
 def height : BST α → Nat := sorry
 
--- Solution:
--- def height : BST α → Nat
---   | .leaf       => 0
---   | .node l _ r => max (height l) (height r) + 1
-
 /-- 1.2  Count how many times `y` occurs in the tree.  Use `if x = y then 1 else 0`. -/
 def count (y : Nat) : BST Nat → Nat := sorry
 
--- Solution:
--- def count (y : Nat) : BST Nat → Nat
---   | .leaf       => 0
---   | .node l x r => (if x = y then 1 else 0) + count y l + count y r
-
 /-- 1.3  Mirror a tree: swap the left and right subtrees everywhere. -/
 def mirror : BST α → BST α := sorry
-
--- Solution:
--- def mirror : BST α → BST α
---   | .leaf       => .leaf
---   | .node l x r => .node (mirror r) x (mirror l)
 
 end BST

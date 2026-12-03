@@ -2,15 +2,6 @@
 ================================================================================
 Solutions to the exercises
 ================================================================================
-
-Every chapter has holes to fill; the answers are written out here (and, more
-concretely, as commented-out definitions next to each hole in the chapters).
-The solutions live in this `Solutions` namespace so they do not collide with
-the `sorry`-filled versions in the chapters.
-
-Check this file with:
-
-    lake env lean LeanTutorial/Solutions.lean
 -/
 
 import LeanTutorial.Chapter04_Dependent

@@ -1,12 +1,12 @@
 /-
 ================================================================================
-Chapter 3 — Induction and correctness                             (⏱ ~12 min)
+Chapter 3 — Induction and correctness
 ================================================================================
 
-Every `inductive` type comes with an **induction principle**.  `induction` in
-tactic mode and structural recursion in a `def` are the same principle viewed
-from two directions.  Now we use it to prove facts about the tree, and then to
-prove the key law of a binary search tree's `insert`.
+Every `inductive` type comes with an **induction principle**.
+`induction` in tactic mode and structural recursion in a `def` are the same
+principle viewed from two directions.
+Now we use it to prove facts about the tree.
 -/
 
 import LeanTutorial.Chapter02_Proofs
@@ -19,10 +19,10 @@ open BST
   Induction on the tree
 --------------------------------------------------------------------------- -/
 
--- `induction t with` produces one goal per constructor.  Case tags are named
--- after the constructors (`leaf`, `node`).  For recursive arguments, Lean hands
--- you the *induction hypothesis* for each: here `ihl` for the left subtree and
--- `ihr` for the right.
+-- `induction t with` produces one goal per constructor.
+-- Case tags are named after the constructors (`leaf`: base case, `node`: induction step).
+-- For recursive arguments, Lean hands you the *induction hypothesis* for each:
+-- here `ihl` for the left subtree and `ihr` for the right.
 theorem size_map (f : α → β) (t : BST α) : (t.map f).size = t.size := by
   induction t with
   | leaf => rfl
@@ -30,23 +30,23 @@ theorem size_map (f : α → β) (t : BST α) : (t.map f).size = t.size := by
     -- `simp [...]` unfolds the definitions and uses the two hypotheses.
     simp [BST.map, BST.size, ihl, ihr]
 
--- A slightly bigger structural fact.  `omega` finishes the arithmetic that
--- `simp` leaves behind.
+-- A slightly bigger structural fact.
+-- `omega` finishes the arithmetic that `simp` leaves behind.
+-- Use the `Lean InfoView` to inspect the goals on each line
 theorem length_toList (t : BST α) : t.toList.length = t.size := by
   induction t with
   | leaf => rfl
-  | node l x r ihl ihr =>
+  | node l x r ihl ihr =>                        -- (node l x r).toList.length = (node l x r).size
     simp only [BST.toList, BST.size, ihl, ihr, List.length_append,
-      List.length_cons, List.length_nil]
+      List.length_cons, List.length_nil]         -- l.size + (0 + 1) + r.size = l.size + r.size + 1
     omega
 
 /- ---------------------------------------------------------------------------
   An ordered binary search tree
 --------------------------------------------------------------------------- -/
 
--- For the ordered operations we work concretely with `BST Nat` and `<`, which
--- keeps the proofs tractable.  `member` returns a `Bool`: it walks left/right
--- according to the comparison at each node.
+-- For the ordered operations we work concretely with `BST Nat` and `<`, to stay simple.
+-- `member` returns a `Bool`: it walks left/right according to the comparison at each node.
 def member : BST Nat → Nat → Bool
   | .leaf, _ => false
   | .node l x r, y =>
@@ -54,8 +54,8 @@ def member : BST Nat → Nat → Bool
     else if x < y then member r y
     else true
 
--- `insert` walks down the same way, adding a new leaf (or doing nothing if the
--- value is already present).
+-- `insert` walks down the same way, adding a new leaf
+-- (or doing nothing if the value is already present).
 def insert : BST Nat → Nat → BST Nat
   | .leaf, x => .node .leaf x .leaf
   | .node l y r, x =>
@@ -67,9 +67,9 @@ def insert : BST Nat → Nat → BST Nat
   Correctness of `insert`
 --------------------------------------------------------------------------- -/
 
--- The inserted value is always found afterwards.  The proof is induction on the
--- tree plus a case split on the comparisons; note that `insert` and `member`
--- take the *same* branch for the *same* key, which is the crux.
+-- The inserted value is always found afterwards.
+-- The proof is induction on the tree plus a case split on the comparisons;
+-- note that `insert` and `member` take the *same* branch for the *same* key, which is the crux.
 -- `rw [ite_eq_left h]` reduces `if c then a else b` to `a` given a proof of `c`.
 theorem member_insert_self (t : BST Nat) (x : Nat) :
     member (insert t x) x = true := by
@@ -89,7 +89,8 @@ theorem member_insert_self (t : BST Nat) (x : Nat) :
       · rw [ite_eq_right h2]
         simp only [member, ite_eq_right h1, ite_eq_right h2]
 
--- Inserting grows the tree by at most one node.  The result is a *disjunction*:
+-- Inserting grows the tree by at most one node.
+-- The result is a *disjunction*:
 -- either the value was already there (size unchanged) or it was added.
 theorem size_insert (t : BST Nat) (x : Nat) :
     (insert t x).size = t.size ∨ (insert t x).size = t.size + 1 := by
@@ -121,18 +122,8 @@ set_option warn.sorry false
 --      definitions from Chapter 1.)
 theorem toList_map (f : α → β) (t : BST α) : (t.map f).toList = t.toList.map f := sorry
 
--- Solution:
--- theorem toList_map (f : α → β) (t : BST α) : (t.map f).toList = t.toList.map f := by
---   induction t with
---   | leaf => rfl
---   | node l x r ihl ihr =>
---     simp [BST.map, BST.toList, ihl, ihr, List.map_append]
 
 -- 3.2  `insert` never shrinks the tree.  Derive this from `size_insert`.
 theorem size_le_size_insert (t : BST Nat) (x : Nat) : t.size ≤ (insert t x).size := sorry
-
--- Solution:
--- theorem size_le_size_insert (t : BST Nat) (x : Nat) : t.size ≤ (insert t x).size := by
---   rcases size_insert t x with h | h <;> omega
 
 end Chapter03

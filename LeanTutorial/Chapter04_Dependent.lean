@@ -1,14 +1,15 @@
 /-
 ================================================================================
-Chapter 4 — Dependent types                                      (⏱ ~12 min)
+Chapter 4 — Dependent types
 ================================================================================
 
-Dependent types let a *type* mention a *value*.  This is the feature most
-functional languages lack.  It lets you put invariants directly into types, so
-that functions which would otherwise be partial (and need `Option`, exceptions,
-or runtime checks) become *total* and need no separate correctness proof.
+Dependent types let a *type* mention a *value*.
+This is the feature most functional languages lack.
+It lets you put invariants directly into types, so that functions which would
+otherwise be partial (and need `Option`, exceptions, or runtime checks)
+become *total* and need no separate correctness proof.
 
-We leave trees here and use the canonical example: a **length-indexed vector**.
+We leave trees here and use the example of a **length-indexed vector**.
 -/
 
 import LeanTutorial.Chapter03_Induction
@@ -27,27 +28,29 @@ inductive Vec (α : Type) : Nat → Type where
   | cons : α → Vec α n → Vec α (n + 1)
 deriving Repr
 
-#check Vec          -- Type → Nat → Type
+#check Vec                  -- Type → Nat → Type
 #check Vec.nil
 #check Vec.cons
+#check Vec.cons 1 Vec.nil   -- Vec Nat (0 + 1)
 
 namespace Vec
 
--- `append xs ys` is `xs ++ ys`.  Notice that `nil` type-checks against
--- `Vec α (0 + n)` because `0 + n` is *not* definitionally `n`...  which is why
--- the result index below is written `n + m` rather than `m + n`: `Nat.add`
--- unfolds on its second argument, and dependent matching only sees
--- *definitional* equalities.  (The two are propositionally equal; Lean just
--- wants the definitional form here.)
+-- `append xs ys` is `xs ++ ys`.
+-- Notice that `nil` type-checks against `Vec α (0 + n)` because
+-- `0 + n` is *not* definitionally `n`...  which is why the result index below
+-- is written `n + m` rather than `m + n`: `Nat.add` unfolds on its second argument,
+-- and dependent matching only sees *definitional* equalities.
+-- (The two are propositionally equal; Lean just wants the definitional form here.)
 def append : Vec α m → Vec α n → Vec α (n + m)
   | .nil,       ys => ys
   | .cons x xs, ys => .cons x (append xs ys)
 
 #eval append (.cons 1 (.cons 2 .nil)) (.cons 3 .nil)   -- [1, 2, 3]
 
--- A `head` is only defined for *non-empty* vectors.  Instead of returning an
--- `Option`, we say so in the **type**: the input has length `n + 1`, which only
--- matches a `cons`.  The `nil` case cannot arise, so there is no branch for it.
+-- A `head` is only defined for *non-empty* vectors.
+-- Instead of returning an `Option`, we say so in the **type**:
+-- the input has length `n + 1`, which only matches a `cons`.
+-- The `nil` case cannot arise, so there is no branch for it.
 def head : Vec α (n + 1) → α
   | .cons x _ => x
 
@@ -63,16 +66,16 @@ def map (f : α → β) : Vec α n → Vec β n
   Safe indexing with `Fin`
 --------------------------------------------------------------------------- -/
 
--- `Fin n` is the type of natural numbers *strictly below* `n`.  A value of
--- `Fin n` carries a proof of its bound, so it is impossible to build one that
--- is out of range.  `#check` shows it is a `Subtype`.
-#check Fin
+-- `Fin n` is the type of natural numbers *strictly below* `n`.
+-- A value of `Fin n` carries a proof of its bound, so it is impossible to
+-- build one that is out of range. `Fin` is a Subtype and carries with it a
+-- proof that it is less than `n`.
+#print Fin
 #check (2 : Fin 3)
--- The following would be a *compile-time* error (it would need `3 < 3`):
---   def bad : Fin 3 := 3
+--   def bad : Fin 3 := 3  -- compile error
 
--- Indexing is total: we demand a `Fin n`, so no bounds check is needed.  The
--- bound proof is threaded through the recursion (`by omega`).
+-- Indexing is total: we demand a `Fin n`, so no bounds check is needed.
+-- The bound proof is threaded through the recursion (`by omega`).
 def get : (v : Vec α n) → Fin n → α
   | .cons x _,  ⟨0, _⟩     => x
   | .cons _ xs, ⟨i + 1, h⟩ => xs.get ⟨i, by omega⟩
@@ -95,7 +98,7 @@ def two : Positive := ⟨2, by decide⟩
 -- The proof travels with the value:
 example (p : Positive) : 0 < p.1 := p.2
 
--- Contrast two ways to write division.  The first defers the check to run time;
+-- Contrast two ways to write division.  The first defers the 0 check to run time;
 -- the second moves it to the type checker, so it cannot be called with `0` and
 -- has no failure case.
 def div? (a b : Nat) : Option Nat := if b = 0 then none else some (a / b)
@@ -114,26 +117,12 @@ namespace Vec
     index `Vec α n` forces the recursion to be length-correct. -/
 def replicate (n : Nat) (x : α) : Vec α n := sorry
 
--- Solution:
--- def replicate : (n : Nat) → α → Vec α n
---   | 0,     _ => .nil
---   | n + 1, x => .cons x (replicate n x)
-
 /-- 4.2  `tail` drops the first element.  It is total because the type says the
     vector is non-empty. -/
 def tail : Vec α (n + 1) → Vec α n := sorry
 
--- Solution:
--- def tail : Vec α (n + 1) → Vec α n
---   | .cons _ xs => xs
-
 /-- 4.3  Sum the elements of a vector of naturals. -/
 def sum : Vec Nat n → Nat := sorry
-
--- Solution:
--- def sum : Vec Nat n → Nat
---   | .nil       => 0
---   | .cons x xs => x + sum xs
 
 end Vec
 
